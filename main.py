@@ -38,13 +38,15 @@ def jpeg_dimensions(data):
         if data[index] != 0xFF:
             raise ValueError("corrupt JPEG segment at offset %d" % index)
         marker = data[index + 1]
+        segment_length = int.from_bytes(data[index + 2:index + 4], "big")
+        if segment_length < 2 or index + 2 + segment_length > len(data):
+            raise ValueError("truncated JPEG segment at offset %d" % index)
         if marker in (0xC0, 0xC1, 0xC2):  # start-of-frame markers
+            if segment_length < 7:
+                raise ValueError("short JPEG start-of-frame at %d" % index)
             height = int.from_bytes(data[index + 5:index + 7], "big")
             width = int.from_bytes(data[index + 7:index + 9], "big")
             return width, height
-        segment_length = int.from_bytes(data[index + 2:index + 4], "big")
-        if segment_length < 2:
-            raise ValueError("corrupt JPEG segment length at %d" % index)
         index += 2 + segment_length
     raise ValueError("no JPEG start-of-frame segment found")
 
